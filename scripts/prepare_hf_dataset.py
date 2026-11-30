@@ -110,7 +110,7 @@ def is_amendment(title, draft):
                 or re.match(r"\s*amendment", draft or "", re.I))
 
 
-def build_resolutions(res_rows, tally):
+def build_resolutions(res_rows, tally, rollcall_ids):
     rows = []
     for r in res_rows:
         y, n, a = as_int(r["yes"]), as_int(r["no"]), as_int(r["abstain"])
@@ -139,7 +139,7 @@ def build_resolutions(res_rows, tally):
             "yes": y, "no": n, "abstain": a,
             "nonvoting": as_int(r["nonvoting"]), "total": as_int(r["total"]),
             "n_rollcall": nrc,
-            "has_rollcall": nrc > 0,
+            "has_rollcall": nrc > 0 and r["record_id"] in rollcall_ids,
             "prevailing_side": prevailing,
             "adopted": None if prevailing is None else (prevailing == "Y"),
             "rollcall_reconciles": reconciles,
@@ -399,16 +399,27 @@ def main():
     res_rows = list(csv.DictReader(open(CSVD / "resolutions.csv", encoding="utf-8")))
     vote_rows = list(csv.DictReader(open(CSVD / "votes_long.csv", encoding="utf-8")))
 
+    payload = load_payload()
+    # data.js is the single source of truth for what counts as a roll-call: the dashboard
+    # build holds truncated catalogue entries out of it (its PARTIAL_ROLLCALL). Deriving
+    # the set here rather than restating the list keeps the two from drifting apart —
+    # the published votes table and the dashboard then describe the same chamber.
+    rollcall_ids = {str(r["id"]) for r in payload["res"]}
+    held_out = sorted({v["symbol"] for v in vote_rows
+                       if v["record_id"] not in rollcall_ids})
+    if held_out:
+        print(f"  holding {len(held_out)} record(s) out of the votes table "
+              f"(not a roll-call per data.js): {held_out}")
+    vote_rows = [v for v in vote_rows if v["record_id"] in rollcall_ids]
+
     tally = {}
     for v in vote_rows:
         tally.setdefault(v["record_id"], {}).setdefault(v["vote"] or "-", 0)
         tally[v["record_id"]][v["vote"] or "-"] += 1
-
-    payload = load_payload()
     groups = {c["iso3"]: payload["meta"]["groupLabels"].get(c["group"], None)
               for c in payload["countries"]}
 
-    res_df = build_resolutions(res_rows, tally)
+    res_df = build_resolutions(res_rows, tally, rollcall_ids)
 
     # thematic vs country-situation, using the dashboard's own matcher over the raw
     # catalogued spellings so the two can never drift apart

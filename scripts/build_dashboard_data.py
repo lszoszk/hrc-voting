@@ -285,14 +285,36 @@ def main():
     res_rows += ga_res
     vote_rows += ga_votes
 
-    # recorded resolutions only (those with roll-call rows)
+    def has_totals(r):
+        return r["yes"].isdigit() and (int(r["yes"]) + int(r["no"]) + int(r["abstain"])) > 0
+
+    def has_rollcall(r):
+        return r["n_rollcall"].isdigit() and int(r["n_rollcall"]) > 0
+
+    # Roll-call rows with no official totals means a truncated catalogue entry, not a
+    # vote. OHCHR catalogued A/HRC/63/L.38 — an amendment its sponsors withdrew — with
+    # 8 per-country rows numbered 11-18 (Cote d'Ivoire..Egypt, alphabetically
+    # contiguous) and no 996 totals, where a 63rd-session roll-call runs to 47 members:
+    # rows 1-10 and 19-47 are simply absent. 8 of 47 supports none of the measures
+    # computed here, so it stays in the catalogue as WITHDRAWN and out of the roll-call
+    # set. Listed rather than filtered by rule, so the next one has to be looked at.
+    PARTIAL_ROLLCALL = {"A/HRC/63/L.38"}
+    unexpected = sorted({r["symbol"] for r in res_rows
+                         if has_rollcall(r) and not has_totals(r)} - PARTIAL_ROLLCALL)
+    if unexpected:
+        raise SystemExit(
+            "roll-call rows but no official totals, which PARTIAL_ROLLCALL does not "
+            f"cover: {unexpected}\nCheck the MARCXML 967/996 fields for each. If it is "
+            "another truncated entry, add it to PARTIAL_ROLLCALL with a note; if the "
+            "totals are genuinely missing from an otherwise complete roll-call, this "
+            "rule is what needs changing.")
+
+    # recorded resolutions only (those with a roll-call, minus the truncated entries)
     recorded = [r for r in res_rows
-                if r["n_rollcall"].isdigit() and int(r["n_rollcall"]) > 0]
+                if has_rollcall(r) and r["symbol"] not in PARTIAL_ROLLCALL]
     idx = {r["record_id"]: i for i, r in enumerate(recorded)}
 
     # ---- coverage stats over ALL 6,346 resolutions (for the Methodology tab) ----
-    def has_totals(r):
-        return r["yes"].isdigit() and (int(r["yes"]) + int(r["no"]) + int(r["abstain"])) > 0
 
     vote_type_counts = collections.Counter(r["vote_type"] for r in res_rows)
     vote_type_rollcall = collections.Counter(
@@ -463,11 +485,14 @@ def main():
     raw_names = {}    # iso3 -> {every catalogued spelling}, for subject matching
     res_tally = collections.defaultdict(collections.Counter)  # ri -> Counter(code)
     code_map = {"Y": "Y", "N": "N", "A": "A", ".": ".", "": "-"}
-    dropped = []
+    dropped, excluded = [], []
     for v in vote_rows:
         iso = v["iso3"]
-        if not iso or v["record_id"] not in idx:
+        if not iso:
             dropped.append((v["record_id"], v["symbol"]))   # malformed 967, no country
+            continue
+        if v["record_id"] not in idx:        # record kept out of the roll-call set
+            excluded.append(v["symbol"])     # (PARTIAL_ROLLCALL) — not a data fault
             continue
         ri = idx[v["record_id"]]
         code = code_map.get(v["vote"], "-")
@@ -604,6 +629,9 @@ def main():
     print(f"  timezone map: {len(tz_map)} zones -> {len(set(tz_map.values()))} states")
     if dropped:
         print(f"  DROPPED {len(dropped)} malformed roll-call row(s) (no iso3): {dropped}")
+    if excluded:
+        print(f"  EXCLUDED {len(excluded)} row(s) on records held out of the roll-call "
+              f"set: {sorted(collections.Counter(excluded).items())}")
 
 
 if __name__ == "__main__":

@@ -24,12 +24,33 @@ UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
 
 
+CHALLENGE_WAIT = 300   # seconds to leave the CAPTCHA on screen for a human
+
+
 def solve(page):
+    """Get past the library's AWS WAF. As of Nov 2026 it serves an interactive
+    image CAPTCHA ("Choose all the buckets"), not the silent JS challenge it used
+    to: the token cookie gets set either way, so the real test is whether the
+    result page arrives. No browser setting passes that — a person has to, which
+    is why the window is visible and why this waits instead of failing in 30s."""
     page.goto(SEARCH, wait_until="domcontentloaded", timeout=60000)
-    for _ in range(30):
-        if "aws-waf-token" in {c["name"] for c in page.context.cookies()} \
-                and "records found" in page.content():
+    asked = False
+    for _ in range(CHALLENGE_WAIT):
+        # content() raises while the page is navigating — which is precisely what
+        # happens the moment the CAPTCHA clears and the WAF redirects to results.
+        try:
+            html = page.content()
+            has_token = "aws-waf-token" in {c["name"] for c in page.context.cookies()}
+        except Exception:
+            page.wait_for_timeout(1000)
+            continue
+        if has_token and "records found" in html:
             return True
+        if not asked and "confirm you are human" in html.lower():
+            asked = True
+            print("\n  >>> The library is asking for a CAPTCHA. Solve it in the browser\n"
+                  "      window that just opened; the harvest resumes on its own as\n"
+                  f"      soon as the results load (waiting up to {CHALLENGE_WAIT // 60} min).\n")
         page.wait_for_timeout(1000)
     return False
 
@@ -80,7 +101,12 @@ def fetch_partition(ctx, page, query):
 
 def main():
     with sync_playwright() as p:
-        b = p.chromium.launch(headless=True)
+        # Visible, not headless. Playwright 1.56 runs headless=True through the
+        # chromium headless shell, which the library's AWS WAF no longer lets
+        # finish its challenge: solve() times out and the run dies on "no token".
+        # A real window completes it the ordinary way. Keep it visible — the
+        # harvest is a hands-on refresh, not something to run unattended.
+        b = p.chromium.launch(headless=False)
         ctx = b.new_context(user_agent=UA, locale="en-US",
                             viewport={"width": 1280, "height": 900})
         page = ctx.new_page()

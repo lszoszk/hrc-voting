@@ -30,6 +30,15 @@ for name in ("world.js", "data.js", "hf_stats.js"):
     payload = payload.replace("</script", "<\\/script")
     html = html.replace(tag, "<script>\n" + payload + "\n</script>")
 
+# who.js is the GoatCounter counter, and it is dropped rather than inlined: the copy
+# has to be self-contained, and a detached file has no business reporting that it was
+# opened. The beacons are already inert here — gcView() returns early unless the
+# protocol is http(s) — so this only removes the remote <script src> itself, which is
+# what the assert below is for. That assert is also why no offline copy was being
+# produced at all: who.js arrived cache-busted as who.js?v=20261013, the exact-tag
+# inline pass above never saw it, and the build died instead of shipping.
+html = re.sub(r'\s*<script src="who\.js(?:\?[^"]*)?"[^>]*></script>', "", html)
+
 assert "<script src=" not in html, "an external script survived inlining"
 OUT.write_text(html, encoding="utf-8")
 print(f"{OUT.relative_to(ROOT)}: {OUT.stat().st_size/1024/1024:.1f} MB (self-contained)")

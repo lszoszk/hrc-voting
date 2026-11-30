@@ -20,13 +20,41 @@ OUT = ROOT / "skills" / "hrc-voting" / "assets" / "data"
 FILES = ["resolutions.csv", "votes_long.csv", "ga_resolutions.csv", "ga_votes_long.csv"]
 
 
+def rollcall_ids(payload):
+    """Record ids the dashboard build treats as real roll-calls. It holds truncated
+    catalogue entries out (its PARTIAL_ROLLCALL), and the CLI has to agree: it counts
+    "records with a roll-call" as those present in votes_long, so a record left in
+    there would be tallied here and not in meta.json, which reads its figure from
+    dataset_stats.json. Derived, not restated, so the three cannot drift."""
+    return {str(r["id"]) for r in payload["res"]}
+
+
+def copy_votes(src, dst_path, keep):
+    """Line-filtered copy: the id is the first column, and the CSVs are CRLF, so this
+    stays byte-faithful instead of round-tripping through the csv module."""
+    data = src.read_bytes().split(b"\n")
+    head, rows = data[0], data[1:]
+    out = [head] + [r for r in rows
+                    if not r.strip() or r.split(b",", 1)[0].strip(b'"') in keep]
+    with gzip.GzipFile(dst_path, "wb", compresslevel=9, mtime=0) as dst:
+        dst.write(b"\n".join(out))
+    return sum(1 for r in rows if r.strip()) - sum(1 for r in out[1:] if r.strip())
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for name in FILES:
-        with open(ROOT / "data" / "csv" / name, "rb") as src, gzip.GzipFile(OUT / (name + ".gz"), "wb", compresslevel=9, mtime=0) as dst:
-            shutil.copyfileobj(src, dst)
     raw = (ROOT / "dashboard" / "data.js").read_text(encoding="utf-8")
     payload = json.loads(raw[len("window.DATA = "):].rstrip().rstrip(";"))
+    keep = {i.encode() for i in rollcall_ids(payload)}
+    for name in FILES:
+        src = ROOT / "data" / "csv" / name
+        if name == "votes_long.csv":
+            n = copy_votes(src, OUT / (name + ".gz"), keep)
+            if n:
+                print(f"  {name}: {n} row(s) dropped — records held out of the roll-call set")
+            continue
+        with open(src, "rb") as fsrc, gzip.GzipFile(OUT / (name + ".gz"), "wb", compresslevel=9, mtime=0) as dst:
+            shutil.copyfileobj(fsrc, dst)
     groups = payload["meta"]["groupLabels"]
     hist = {"CSK", "DDR", "GER", "SCG", "SUN", "YMD", "YUG"}
     with open(OUT / "countries.csv", "w", newline="", encoding="utf-8") as f:

@@ -2,6 +2,7 @@
 Walks every tab, key interactions, all three palettes, the ⌘K palette and the new
 heatmap country-sets; fails on any console/page error. Also saves per-tab screenshots
 to notes/shots/ for visual review."""
+import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -10,6 +11,24 @@ INDEX = ROOT / "dashboard" / "index.html"
 SHOTS = ROOT / "notes" / "shots"
 SHOTS.mkdir(parents=True, exist_ok=True)
 errors = []
+
+# Four of the assertions below are data figures, and they were written as literals:
+# every data refresh moved them and this test started failing on correct output. The
+# 2026 HRC-63 harvest moved all four at once. Read them off the build instead — same
+# reasoning as check_figures.py, which does it for the prose.
+_stats = json.loads((ROOT / "huggingface" / "hrc-voting" / "dataset_stats.json").read_text())
+_raw = (ROOT / "dashboard" / "data.js").read_text(encoding="utf-8")
+_payload = json.loads(_raw[len("window.DATA = "):].rstrip().rstrip(";"))
+_rc = [r for r in _payload["res"] if r.get("body") in ("CHR", "HRC")]
+EXP = {
+    "records": f"{_stats['resolutions']:,}",                       # 6,442
+    "rollcall": f"{len(_rc):,}",                                   # 1,728
+    "votes": f"{_stats['votes']:,}",                               # 81,240
+    "res_tile": f"{sum(1 for r in _rc if not r.get('am')):,}",     # 1,261 (no amendments)
+    "withdrawn": str(next(v["count"] for v in _payload["meta"]["coverage"]["voteTypes"]
+                          if v["type"] == "WITHDRAWN")),           # 248
+}
+EXP["tour"] = f"{EXP['records']}|{EXP['rollcall']}|{EXP['votes']}"
 
 with sync_playwright() as p:
     b = p.chromium.launch(headless=True)
@@ -259,16 +278,16 @@ ok = (checks["DATA loaded"] and checks["overview tiles"] == 4 and checks["countr
       and checks["group trend series"] >= 4 and "regional groups" in checks["group stance title"]
       and checks["texts offline note (file://)"] and checks["texts FTS results"] > 5 and checks["texts FTS highlights"]
       and checks["language offline note (file://)"] and checks["language trend pts"] > 20 and checks["language ladder rows"] > 40
-      and checks["tour auto-opens"] and checks["tour slides"] == 5 and checks["tour figures"] == "6,406|1,722|80,958" and checks["tour sparkline"]
+      and checks["tour auto-opens"] and checks["tour slides"] == 5 and checks["tour figures"] == EXP["tour"] and checks["tour sparkline"]
       and checks["tour minimap"] and checks["tour goto view"] == "country"
       and checks["tour closed + flag"] and checks["tour stays closed on revisit"] and checks["footer reopens tour"]
       and checks["scatter fullscreen"] and checks["scatter fullscreen closes"]
       and checks["hrc line (overview)"] and checks["hrc line (erosion)"]
-      and checks["scope default"] == "res" and "1,257" in checks["ov tile (res)"]
-      and "1,722" in checks["ov tile (all)"] and checks["amd pills (all)"] >= 5
+      and checks["scope default"] == "res" and EXP["res_tile"] in checks["ov tile (res)"]
+      and EXP["rollcall"] in checks["ov tile (all)"] and checks["amd pills (all)"] >= 5
       and "breakdowns" in checks["consensus flipnote"] and checks["consensus strip dots"] > 100
       and checks["consensus erosion bars"] > 60 and checks["consensus explorer rows"] > 100
-      and checks["consensus WD filter"].startswith("247")
+      and checks["consensus WD filter"].startswith(EXP["withdrawn"])
       and checks["file:// GA script absent"] and checks["deep link country"] and checks["file:// page counter absent"] and checks["file:// consent banner absent"]
       and checks["palette paper"] == "paper" and not errors)
 print("SMOKE:", "PASS" if ok else "FAIL")
