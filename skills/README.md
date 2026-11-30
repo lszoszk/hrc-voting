@@ -5,7 +5,7 @@ UN human-rights votes from this dataset, with the dataset's safeguards built in.
 
 | Skill | What it does | Ask Claude things like |
 |---|---|---|
-| [`hrc-voting`](hrc-voting/SKILL.md) | Query and analyse how States voted at the Commission on Human Rights, the Human Rights Council and (plenary) the General Assembly's Third Committee. Bundles an **offline snapshot** (v1.2.0) and a CLI: resolution tallies, country records, voting partners, consensus vs recorded votes, amendments, known catalogue gaps, fact-checking against the Council's session reports. | "How did Poland vote at the HRC since 2006?" · "Which States vote most like Hungary?" · "Is it true only four HRC amendments were adopted in 2020–2024?" |
+| [`hrc-voting`](hrc-voting/SKILL.md) | Query and analyse how States voted at the Commission on Human Rights, the Human Rights Council and (plenary) the General Assembly's Third Committee. Bundles an **offline snapshot** (v1.2.1) and a CLI: resolution tallies, country records, voting partners, consensus vs recorded votes, amendments, known catalogue gaps, fact-checking against the Council's session reports. | "How did Poland vote at the HRC since 2006?" · "Which States vote most like Hungary?" · "Is it true only four HRC amendments were adopted in 2020–2024?" |
 | [`hrc-voting-cite`](hrc-voting-cite/SKILL.md) | Cite the dataset (DOI, BibTeX, APA/OSCOLA-style), a resolution together with its vote, and write a methods or data-availability note, chart caption and licence statement. | "Give me the footnote for A/HRC/RES/48/1 with the vote." · "Write the data section for my chapter." |
 
 The skills carry a gzipped copy of the data (1.3 MB) and work without network access. Every answer states its scope
@@ -51,7 +51,7 @@ python scripts/check_figures.py               # fails if the snapshot or the fig
 python scripts/package_skills.py --out dist   # what the Pages workflow publishes under /hrc-voting/skills/
 ```
 
-The `selftest` golden values (6,406 records, 1,722 roll-calls, A/HRC/RES/48/1 = 28–5–14, Poland's 560 votes…) belong to v1.2.0; update them
+The `selftest` golden values (6,442 records, 1,728 roll-calls, A/HRC/RES/48/1 = 28–5–14, Poland's 560 votes…) belong to v1.2.1; update them
 with the snapshot at each release.
 
 Licence: PolyForm Noncommercial 1.0.0, like the rest of the repository. The data are public UN records; HRC Voting is independent of

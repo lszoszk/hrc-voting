@@ -19,7 +19,7 @@ The dashboard is not versioned, so never cite only its URL.
 - v1.2.0 (data snapshot 28 Sep 2026): https://doi.org/10.5281/zenodo.23010658
 
 APA-style:
-> Szoszkiewicz, Ł. (2026). *UN Human Rights Voting Records — CHR · HRC · GA Third Committee* (v1.2.0) [Software]. Zenodo. https://doi.org/10.5281/zenodo.21281232
+> Szoszkiewicz, Ł. (2026). *UN Human Rights Voting Records — CHR · HRC · GA Third Committee* (v1.2.1) [Software]. Zenodo. https://doi.org/10.5281/zenodo.21281232
 
 BibTeX:
 ```bibtex
@@ -27,7 +27,7 @@ BibTeX:
   author    = {Szoszkiewicz, {\L}ukasz},
   title     = {UN Human Rights Voting Records --- CHR {\textperiodcentered} HRC {\textperiodcentered} GA Third Committee},
   year      = {2026},
-  version   = {1.2.0},
+  version   = {1.2.1},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.21281232},
   url       = {https://lszoszk.github.io/hrc-voting/}

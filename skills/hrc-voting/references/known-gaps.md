@@ -1,4 +1,4 @@
-# Known gaps in the OHCHR catalogue (snapshot v1.2.0, harvest of 26 September 2026)
+# Known gaps in the OHCHR catalogue (snapshot v1.2.1, harvest of 30 November 2026)
 
 The Commission and Council records come from the OHCHR Library "Voting" collection, harvested
 completely (6,392 records = the collection's own total). "Complete" means complete against that
