@@ -13,7 +13,7 @@ complete harvest of the **Voting** collection of the OHCHR Search Library
 Library and the Third Committee's own records (see below).
 
 **Coverage: 7,456 records across three organs, 1946–2026.** The CHR/HRC harvest is
-complete against the OHCHR catalogue as of 30 November 2026 — 6,442 records
+complete against the OHCHR catalogue as of 2 December 2026 — 6,442 records
 (resolutions, decisions, presidential statements and 749 amendments to draft texts),
 of which 1,728 went to a roll-call (81,240 individual country votes); the record count
 matches the collection total exactly, verified by three independent harvest methods.

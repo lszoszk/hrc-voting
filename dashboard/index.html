@@ -876,7 +876,7 @@ body.touring .ga-consent{display:none}
         <div class="tile"><div class="tk">Roll-call vs. totals mismatch</div><div class="tv" id="m-mismatch">…<small class="tvs" id="m-mismatch-pct"></small></div></div>
       </div>
       <div class="p-desc m0">For <span id="m-mm-inline">~3%</span> of recorded votes the sum of individual Yes/No/Abstain positions doesn't exactly match the resolution's official totals, almost always by a small margin in the Abstain / non-participation count. Official totals are treated as authoritative; the per-country breakdown is shown alongside rather than forced to reconcile. One lowercase vote-code typo was normalised during parsing; nothing else is altered.</div>
-      <div class="p-desc m0" style="margin-top:12px"><b>Gaps in the source catalogue.</b> "Complete" means complete against the OHCHR catalogue as harvested on 8 November 2026 — not against everything the Council decided. The Council's amendments and rejected texts for sessions 43–59 (2020–2025) were checked against its official session reports (<code class="cd">A/HRC/&lt;session&gt;/2</code>): symbols and outcomes agree, except for the items below, which the catalogue does not hold and this dataset therefore lacks.
+      <div class="p-desc m0" style="margin-top:12px"><b>Gaps in the source catalogue.</b> "Complete" means complete against the OHCHR catalogue as harvested on <span id="hv-date">2 December 2026</span> — not against everything the Council decided. The Council's amendments and rejected texts for sessions 43–59 (2020–2025) were checked against its official session reports (<code class="cd">A/HRC/&lt;session&gt;/2</code>): symbols and outcomes agree, except for the items below, which the catalogue does not hold and this dataset therefore lacks.
         <br>• <b>Two of the Council's three rejected draft texts</b> — <a href="https://undocs.org/A/HRC/48/L.11" target="_blank" rel="noopener">A/HRC/48/L.11</a> (Yemen; rejected 18–21, 7 abstentions) and draft decision <a href="https://undocs.org/A/HRC/51/L.6" target="_blank" rel="noopener">A/HRC/51/L.6</a> (debate on the Xinjiang Uyghur Autonomous Region; rejected 17–19, 11 abstentions); see <a href="https://undocs.org/A/HRC/48/2" target="_blank" rel="noopener">A/HRC/48/2</a> and <a href="https://undocs.org/A/HRC/51/2" target="_blank" rel="noopener">A/HRC/51/2</a>. The third, A/HRC/59/L.1/Rev.1, is catalogued.
         <br>• <b>21 amendments</b> — A/HRC/48/L.49–L.57, to draft resolution L.21/Rev.1 (seven rejected by recorded vote, L.49 and L.51 withdrawn; <a href="https://undocs.org/A/HRC/48/2" target="_blank" rel="noopener">A/HRC/48/2</a>); A/HRC/49/L.43 (rejected; <a href="https://undocs.org/A/HRC/49/2" target="_blank" rel="noopener">A/HRC/49/2</a>); and eleven from the 56th session — L.43 (rejected), L.27, L.50 and L.52–L.56 (withdrawn), L.28 (not considered, no Council member co-sponsored it), L.37 and L.38 (to L.4; the report records no action on them) (<a href="https://undocs.org/A/HRC/56/2" target="_blank" rel="noopener">A/HRC/56/2</a>).
         <br>• <b>Catalogue oddities, kept as published</b> — A/HRC/53/L.47 (withdrawn) is catalogued but not mentioned in A/HRC/53/2; the draft note of A/HRC/48/L.65 names it L.64.
@@ -1449,7 +1449,6 @@ window.VRC=VRC;
 <script>
 /* ================= App logic (audited pipeline, design-system markup) ================= */
 'use strict';
-const HARVESTED='2026-09-26';   /* used until data.js carries meta.harvested (scripts/build_dashboard_data.py) */
 const D=window.DATA, RES=D.res, C=D.countries, M=D.meta, GLAB=M.groupLabels;
 const byIso=Object.fromEntries(C.map(c=>[c.iso3,c]));
 /* UN-agency short display names for a few long/formal names (patched in place, so every
@@ -3108,7 +3107,8 @@ function refreshStats(){
      reach the OHCHR catalogue some weeks after they close. */
   let last='';for(const r of RES)if(r.date&&bodyOK(r)&&r.date>last)last=r.date;
   const ao=$('hd-asof'),day=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
-  if(ao&&last){const h=M.harvested||HARVESTED;ao.textContent='Data to '+day(last);ao.hidden=false;
+  if(ao&&last){const h=M.harvested;ao.textContent='Data to '+day(last);ao.hidden=false;
+    const hv=$('hv-date');if(hv&&h)hv.textContent=new Date(h+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
     ao.title='Newest recorded vote in this view: '+day(last)+'. Harvested from the OHCHR Library on '+day(h)+'; new sessions reach the catalogue some weeks after they close.';}
 }
 
