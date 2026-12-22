@@ -389,6 +389,15 @@ body.touring .ga-consent{display:none}
 .tour-stats span{font:9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
 .tour-spark{margin-top:18px}
 .tour-cap{font:9.5px var(--mono);color:var(--dimmer);margin-top:6px}
+/* film in the tour (22.12.2026): the button turns into the player only when pressed */
+.tour-film{margin-top:10px}
+.tour-film button{display:flex;align-items:center;gap:14px;cursor:pointer;background:none;border:1px solid var(--line);padding:6px 14px 6px 6px;text-align:left;color:var(--ink);font:inherit}
+.tour-film button:hover{border-color:var(--accent)}
+.tour-film img{display:block;width:112px;height:63px;object-fit:cover}
+.tour-film b{display:block;font-family:"Instrument Serif",Georgia,serif;font-size:19px;font-weight:400;color:var(--ink)}
+.tour-film span span{font:9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dimmer)}
+.tour-film video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:var(--paper-2)}
+@media(max-width:760px){.tour-film img{width:80px;height:45px}.tour-film span span{display:none}}
 .tview{display:flex;gap:14px;align-items:baseline;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-2);padding:11px 2px;cursor:pointer;font:inherit}
 .tview:hover{background:var(--paper-2)}
 .tview .ti{font:10px var(--mono);color:var(--accent);flex:0 0 20px}
@@ -533,7 +542,8 @@ body.touring .ga-consent{display:none}
     <div class="p-body ptext">This dashboard collects the recorded votes of the <b>Commission on Human Rights</b> (1946–2006), the <b>Human Rights Council</b> (2006–present) and the <b>General Assembly's Third Committee</b> (plenary votes from 1970, committee-stage votes from 2000) in one place. It covers 6,442 catalogued CHR and HRC records, 1,728 of them decided by roll-call (81,240 individual country votes), plus 708 Assembly resolutions adopted by recorded vote.
       <br>The Commission and Council records come from the <a href="https://searchlibrary.ohchr.org/search?c=Voting" target="_blank" rel="noopener">OHCHR Library voting records database</a>, and the Assembly votes from the <a href="https://digitallibrary.un.org/record/4060887" target="_blank" rel="noopener">UN Digital Library</a>. The project is independent of the UN; the known gaps in the source catalogue are listed in the Methodology (§06).
       <br>The data is free for research, education and non-profit use (PolyForm Noncommercial 1.0.0). Get it from <a href="https://github.com/lszoszk/hrc-voting" target="_blank" rel="noopener">GitHub</a>, <a href="https://doi.org/10.5281/zenodo.21281232" target="_blank" rel="noopener">Zenodo (DOI)</a> or <a href="https://huggingface.co/datasets/lszoszk/hrc-voting" target="_blank" rel="noopener">Hugging Face</a>. Built by <a href="https://lszoszk.github.io/" target="_blank" rel="noopener">Łukasz Szoszkiewicz</a> (Adam Mickiewicz University, Poznań).
-      <br>Plain pages, readable without JavaScript: the voting record of <a href="/hrc-voting/country/">every country</a> and of <a href="/hrc-voting/resolution/">every recorded resolution</a>. For AI assistants: <a href="/hrc-voting/skills/">Claude skills and an MCP server</a> that query this dataset and cite it correctly.</div>
+      <br>Plain pages, readable without JavaScript: the voting record of <a href="/hrc-voting/country/">every country</a> and of <a href="/hrc-voting/resolution/">every recorded resolution</a>. For AI assistants: <a href="/hrc-voting/skills/">Claude skills and an MCP server</a> that query this dataset and cite it correctly.
+      <br>A short film shows the tool: <a href="https://lszoszk.github.io/assets/video/hrc-voting-film.mp4" target="_blank" rel="noopener">HRC Voting in 110 seconds</a> (English subtitles; the narration is voiced with AI, ElevenLabs).</div>
   </div>
 </section>
 
@@ -3011,7 +3021,8 @@ function buildTour(){
    <div class="tour-lead">Every voting record of the UN Commission on Human Rights (1946–2006) and the Human Rights Council (2006–) — harvested in full from the OHCHR Search Library and rebuilt as an interactive research tool.</div>
    <div class="tour-stats"><div><b>${nAll}</b><span>catalogued texts</span></div><div><b>${nRec}</b><span>decided by roll-call</span></div><div><b>${nCells}</b><span>country-votes</span></div><div><b>${M.yearMin}–${M.yearMax}</b><span>years covered</span></div></div>
    <div class="tour-spark">${tourSpark()}</div>
-   <div class="tour-cap">Recorded votes per year — gold: Commission · red: Council. The dashed line marks the 2006 institutional break.</div>`,
+   <div class="tour-cap">Recorded votes per year — gold: Commission · red: Council. The dashed line marks the 2006 institutional break.</div>
+   <div class="tour-film"><button type="button" data-tour-film><img src="${FILM_POSTER}" alt="" width="112" height="63"><span><b>▶ HRC Voting in 110 seconds</b><span>a short film, with subtitles</span></span></button></div>`,
   `<div class="tour-kicker">The views</div>
    <h2 class="tour-h">Seven views — and the method behind them.</h2>
    ${[['overview','Overview','the record at a glance — volume over time, how contested votes were, the most divided decisions'],
@@ -3059,11 +3070,15 @@ function buildTour(){
       VRC.rollcallMap($('tour-map'),{voteByIso:vb,names:Object.fromEntries(C.map(c=>[c.iso3,c.name]))});
       $('tour-map-cap').textContent=best.sym+' — '+tc((best.subj||'').toLowerCase()||best.title.slice(0,50))+' · '+best.y+' yes / '+best.n+' no / '+best.a+' abstain';}
   }catch(e){}
-  host.addEventListener('click',e=>{const g=e.target.closest('[data-goto]');
+  host.addEventListener('click',e=>{const f=e.target.closest('[data-tour-film]');
+    if(f&&f.parentElement){f.parentElement.innerHTML=`<video controls autoplay playsinline poster="${FILM_POSTER}" src="${FILM}"></video>`;return;}
+    const g=e.target.closest('[data-goto]');
     if(g){closeTour();switchTab(g.dataset.goto);return;}
     if(e.target.closest('#tour-k')){closeTour();openK();}});
 }
+const FILM='https://lszoszk.github.io/assets/video/hrc-voting-film.mp4',FILM_POSTER='https://lszoszk.github.io/assets/img/tools/hrc-voting-film-poster.jpg';   // 22.12.2026, also on the Human Rights Law as Data page; plays from the author's site
 function tourGo(i){
+  $('tour-slides').querySelectorAll('video').forEach(v=>v.pause());
   const n=$('tour-slides').children.length;i=Math.max(0,Math.min(n-1,i));
   [...$('tour-slides').children].forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('gone',k<i);});
   [...$('tour-dots').children].forEach((d,k)=>d.classList.toggle('on',k===i));
@@ -3071,7 +3086,7 @@ function tourGo(i){
   tourI=i;
 }
 function openTour(){buildTour();tourGo(0);$('tour-wrap').classList.add('open');document.body.classList.add('touring');document.body.style.overflow='hidden';}
-function closeTour(){$('tour-wrap').classList.remove('open');document.body.classList.remove('touring');document.body.style.overflow='';
+function closeTour(){$('tour-slides').querySelectorAll('video').forEach(v=>v.pause());$('tour-wrap').classList.remove('open');document.body.classList.remove('touring');document.body.style.overflow='';
   try{localStorage.setItem('hrc-tour-done','1')}catch(e){}}
 $('tour-next').addEventListener('click',()=>{tourI>=$('tour-slides').children.length-1?closeTour():tourGo(tourI+1);});
 $('tour-skip').addEventListener('click',closeTour);
