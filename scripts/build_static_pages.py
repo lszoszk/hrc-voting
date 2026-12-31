@@ -37,6 +37,17 @@ MIN_SHARED = 30         # shared votes needed before two states are called partn
 POS = {"Y": "Yes", "N": "No", "A": "Abstain"}
 TITLE = "UN Human Rights Voting Records — CHR · HRC · GA Third Committee"
 DOI = "https://doi.org/10.5281/zenodo.21281232"
+# The same State in the sister tools: UHRI+ has every present State, UNHRDB those with a treaty body decision.
+SISTER = {"czech-republic": "czechia", "dr-congo": "democratic-republic-of-the-congo", "syria": "syrian-arab-republic", "tanzania": "united-republic-of-tanzania"}
+FORMER = {"czechoslovakia", "germany-frg", "germany-gdr", "soviet-union", "yugoslavia"}
+UNHRDB = set("""albania algeria angola argentina armenia australia austria azerbaijan barbados belarus belgium benin bolivia
+bosnia-and-herzegovina brazil bulgaria burkina-faso burundi cabo-verde cameroon canada chile colombia costa-rica cote-d-ivoire
+croatia cyprus czechia democratic-republic-of-the-congo denmark djibouti dominican-republic ecuador estonia finland france
+georgia germany ghana greece guatemala guinea hungary iceland ireland italy kazakhstan kyrgyzstan latvia libya lithuania
+luxembourg madagascar maldives mauritius mexico mongolia montenegro morocco namibia nepal netherlands nicaragua north-macedonia
+norway panama paraguay peru philippines poland portugal republic-of-korea republic-of-moldova romania russian-federation
+saudi-arabia senegal sierra-leone slovakia slovenia south-africa spain sri-lanka sweden switzerland togo tunisia turkiye ukraine
+united-kingdom united-republic-of-tanzania uruguay uzbekistan venezuela yugoslavia zambia""".split())
 
 CSS = """
 :root{--paper:#F2EFE8;--paper-2:#EAE6DD;--ink:#0F0F10;--ink-2:#2A2824;--dim:#525049;--line:rgba(15,15,16,.16);--accent:#a3322a;--yes:#20713c;--no:#a83a30;--abs:#a07312}
@@ -293,9 +304,14 @@ def main():
         vote_rows = "".join(
             f'<tr><td>{esc(byrec[r]["year"])}</td><td><a href="{base}/resolution/{slugs[r]}/">{esc(byrec[r]["symbol"])}</a></td><td>{esc(trim_title(byrec[r]["title"])[:95])}</td><td class="{cv[i][r]}">{POS[cv[i][r]]}</td></tr>'
             for r in reversed(rids))
+        other = SISTER.get(slug, slug)
+        also = " · ".join(
+            ([f'<a href="{SITE}/UnitedNations_recommendations/country/{other}/">UN recommendations</a> (UHRI+)'] if slug not in FORMER else [])
+            + ([f'<a href="{SITE}/generalcomments/country/{other}/">UN treaty body decisions on individual complaints</a> (UN Human Rights Database)'] if other in UNHRDB else []))
         body = (f"<h1>{esc(nm)} at the UN Commission on Human Rights and Human Rights Council</h1>"
                 f'<p class="sub">Recorded votes {y0}–{y1} · {fmt(n)} votes · <a href="{base}/country/{slug}/votes.csv">download CSV</a></p><p>{txt}</p>'
                 f'<p class=sub>The <a href="{base}/#country={i}">interactive dashboard</a> adds a world map of agreement with {esc(nm)}, regional-group cohesion and the consensus view.</p>'
+                + (f'<p class=sub>More on {esc(nm)}: {also}</p>' if also else "") +
                 f'<div class="cols"><div><h2>Closest voting partners</h2><ul class=l>{pl(close)}</ul></div><div><h2>Furthest voting partners</h2><ul class=l>{pl(far)}</ul></div></div>'
                 f'<h2>Year by year</h2><div class=scroll><table><tr><th>Year</th><th class=n>Votes</th><th class=n>Yes</th><th class=n>No</th><th class=n>Abstain</th></tr>{yr_rows}</table></div>'
                 f'<h2>Every recorded vote</h2><div class=scroll><table><tr><th>Year</th><th>Resolution</th><th>Title</th><th>Vote</th></tr>{vote_rows}</table></div>')
