@@ -12,6 +12,8 @@ complete harvest of the **Voting** collection of the OHCHR Search Library
 (<https://searchlibrary.ohchr.org/search?c=Voting>); the Assembly from the UN Digital
 Library and the Third Committee's own records (see below).
 
+The texts of the resolutions can also be searched together with those of other human rights bodies in [Human Rights Law Search](https://lszoszk.github.io/humanrights/).
+
 **Coverage: 7,456 records across three organs, 1946–2026.** The CHR/HRC harvest is
 complete against the OHCHR catalogue as of 2 December 2026 — 6,442 records
 (resolutions, decisions, presidential statements and 749 amendments to draft texts),
