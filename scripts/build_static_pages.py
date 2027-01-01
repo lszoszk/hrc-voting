@@ -37,6 +37,7 @@ MIN_SHARED = 30         # shared votes needed before two states are called partn
 POS = {"Y": "Yes", "N": "No", "A": "Abstain"}
 TITLE = "UN Human Rights Voting Records — CHR · HRC · GA Third Committee"
 DOI = "https://doi.org/10.5281/zenodo.21281232"
+RESOLUTIONS_CHANGED = "2027-01-01"   # last change to the text of all resolution pages (the sitemap's lastmod, if later than the data release)
 # The same State in the sister tools: UHRI+ has every present State, UNHRDB those with a treaty body decision.
 SISTER = {"czech-republic": "czechia", "dr-congo": "democratic-republic-of-the-congo", "syria": "syrian-arab-republic", "tanzania": "united-republic-of-tanzania"}
 FORMER = {"czechoslovakia", "germany-frg", "germany-gdr", "soviet-union", "yugoslavia"}
@@ -91,6 +92,17 @@ def trim_title(t):
     return re.sub(r"\s*:\s*(draft\s+)?(resolution|decision|amendment)s?\s*/.*$", "", t.strip(), flags=re.I).strip()
 
 
+def number(symbol):
+    """Resolution 58/1, Decision 1/101 or Resolution 3 (XXXVI); empty where the catalogue's symbol has no clear number."""
+    m = re.fullmatch(r"(?:A/HRC|E/CN\.4)/(RES|DEC)/?((?:\d{4}/)?(?:S-)?\d+/\d+|\d+)([A-Z]?)/?(\([IVXL]+\))?", symbol)
+    return " ".join([{"RES": "Resolution", "DEC": "Decision"}[m[1]], *filter(None, m.groups()[1:])]) if m else ""
+
+
+def cite_tags(*tags):
+    """Tags that Zotero and other reference managers read (`z:` names a Zotero field directly)."""
+    return "\n".join(f'<meta name="{n}" content="{esc(c)}">' for n, c in tags)
+
+
 def is_amendment(r):
     return bool(re.search(r":\s*amendment", r["title"], re.I) or re.match(r"\s*amendment", r.get("draft", ""), re.I))
 
@@ -114,7 +126,7 @@ def jsonld(*nodes):
             "</script>")
 
 
-def page(path, title, desc, body, base, nodes, canonical):
+def page(path, title, desc, body, base, nodes, canonical, cite=""):
     url = f"{SITE}{base}{canonical}"
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -125,7 +137,7 @@ def page(path, title, desc, body, base, nodes, canonical):
 <meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}{base}/social-card.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="{base}/static.css">
-{jsonld(*nodes)}
+{jsonld(*nodes)}{cite and chr(10) + cite}
 </head><body>
 <header class="top"><div class="wrap"><a class="b" href="{base}/">UN Human Rights Voting Records</a><a href="{base}/country/">Countries</a><a href="{base}/resolution/">Resolutions</a><a href="{base}/skills/">AI assistants</a><a href="{base}/">Open the dashboard</a></div></header>
 <main class="wrap">
@@ -216,6 +228,8 @@ def main():
         return {"@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": n + 1, "name": nm, "item": f"{SITE}{base}{u}"} for n, (nm, u) in enumerate(items)]}
 
+    released = re.search(r'^date-released:\s*"([^"]+)"', (ROOT / "CITATION.cff").read_text(encoding="utf-8"), re.M).group(1)
+
     # ---- resolution pages ------------------------------------------------------------
     subj_idx = defaultdict(list)
     for r in pages:
@@ -223,7 +237,9 @@ def main():
             subj_idx[r["agenda_subject"].strip()].append(r)
     for r in pages:
         rid, slug = r["record_id"], slugs[r["record_id"]]
-        title = trim_title(r["title"]) or r["symbol"]
+        title = re.sub(r"\s+(:?)\s*", r"\1 ", trim_title(r["title"])) or r["symbol"]
+        num = number(r["symbol"])
+        year = "" if r["year"] in r["symbol"] else f" ({r['year']})"
         rejected = "reject" in (r.get("statement") or "").lower()
         tally = Counter(cast[rid].values())
         y, n_, ab = (tally["Y"], tally["N"], tally["A"])
@@ -253,15 +269,21 @@ def main():
                 f'<div class="cols">{"".join(groups_html)}</div>'
                 f"<h2>Absent or not participating ({len(ab_ids)})</h2>{abs_html}"
                 + (f"<h2>Neighbouring votes on the same subject</h2><ul class=l>{rel_html}</ul>" if rel_html else ""))
-        desc = f"{r['symbol']} ({r['date'][:4]}): {outcome.lower()}. How each State voted on '{title[:90]}'."
+        desc = f"{r['body'] + ' ' + num[0].lower() + num[1:] if num else r['symbol']}{year}: {outcome[0].lower() + outcome[1:].replace(':', ',')}. How each State voted: {clip(title, 90)}"
         node = {"@type": "CreativeWork", "name": title, "identifier": r["symbol"], "datePublished": r["date"],
-                "url": f"{SITE}{base}/resolution/{slug}/", "isPartOf": {"@id": dataset_id},
+                "author": {"@type": "Organization", "name": r["body"]}, "url": f"{SITE}{base}/resolution/{slug}/", "isPartOf": {"@id": dataset_id},
                 "publisher": {"@type": "Organization", "name": r["body"]}, "license": lic, "inLanguage": "en"}
+        # A Report is the Zotero type that prints body, number, title and symbol; the comma keeps the body's name in one
+        # field. Symbols with a session in brackets come from the catalogue, hence no "UN Doc".
+        cite = cite_tags(("citation_title", f"{num}: {title}" if num else title), ("citation_author", f"United Nations {r['body']},"),
+                         ("citation_publication_date", r["date"].replace("-", "/")), ("citation_technical_report_institution", "United Nations"),
+                         ("citation_technical_report_number", r["symbol"] if re.search(r"[(\[]", r["symbol"]) else f"UN Doc {r['symbol']}"),
+                         ("citation_abstract", f"{outcome}."), ("citation_language", "en"), ("citation_public_url", f"{SITE}{base}/resolution/{slug}/"))
         d = out / "resolution" / slug
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page(d, f"{r['symbol']}: {title[:80]} | HRC Voting", desc[:300], body, base,
+        (d / "index.html").write_text(page(d, f"{clip(title, 80)} – recorded vote, {r['symbol']}{year}", desc[:300], body, base,
                                            [crumbs(("UN Human Rights Voting Records", "/"), ("Resolutions", "/resolution/"), (r["symbol"], f"/resolution/{slug}/")), node],
-                                           f"/resolution/{slug}/"), encoding="utf-8")
+                                           f"/resolution/{slug}/", cite), encoding="utf-8")
         urls.append(f"{SITE}{base}/resolution/{slug}/")
 
     # ---- resolution index ------------------------------------------------------------
@@ -322,9 +344,12 @@ def main():
                   "description": desc, "url": f"{SITE}{base}/country/{slug}/", "isPartOf": {"@id": dataset_id}, "creator": org,
                   "temporalCoverage": f"{y0}/{y1}", "license": lic, "isAccessibleForFree": True, "inLanguage": "en",
                   "distribution": {"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": f"{SITE}{base}/country/{slug}/votes.csv"}}]
+        cite = cite_tags(("z:itemType", "webpage"), ("citation_title", f"{nm}: voting record at the UN Commission on Human Rights and Human Rights Council"),
+                         ("citation_author", "Szoszkiewicz, Łukasz"), ("z:websiteTitle", "UN Human Rights Voting Records"),
+                         ("citation_publication_date", released.replace("-", "/")), ("citation_abstract", desc), ("citation_language", "en"))
         d = out / "country" / slug
         d.mkdir(parents=True, exist_ok=True)
-        (d / "index.html").write_text(page(d, f"{nm}: voting record at the UN Human Rights Council | HRC Voting", desc, body, base, nodes, f"/country/{slug}/"), encoding="utf-8")
+        (d / "index.html").write_text(page(d, f"{nm}: voting record at the UN Human Rights Council | HRC Voting", desc, body, base, nodes, f"/country/{slug}/", cite), encoding="utf-8")
         with open(d / "votes.csv", "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f); w.writerow(["symbol", "date", "year", "body", "vote", "title", "record_url"])
             for r in rids:
@@ -399,9 +424,8 @@ def main():
 - Cite as: Szoszkiewicz, L. (2026). UN Human Rights Voting Records - CHR, HRC, GA Third Committee (v{ver}) [Software]. Zenodo. {DOI}
 """
     (out / "llms.txt").write_text(llms, encoding="utf-8")
-    today = re.search(r'^date-released:\s*"([^"]+)"', (ROOT / "CITATION.cff").read_text(encoding="utf-8"), re.M).group(1)
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-        "".join(f"<url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+        "".join(f"<url><loc>{u}</loc><lastmod>{max(released, RESOLUTIONS_CHANGED) if '/resolution/' in u else released}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
 
     # ---- report ----------------------------------------------------------------------
     files = [p for p in out.rglob("*") if p.is_file()]

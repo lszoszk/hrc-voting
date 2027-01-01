@@ -7,7 +7,8 @@ DIR is the folder the pages were written to; --base is the URL path it is served
 
 Run after build_static_pages.py (the Pages workflow does). It checks what a crawler
 depends on: every internal link resolves, each page has one h1, a unique title and a
-description of snippet length, every JSON-LD block parses, the sitemap lists exactly the
+description of snippet length, every resolution and country page has its citation tags,
+every JSON-LD block parses, the sitemap lists exactly the
 pages on disk, and the page counts have not collapsed.
 """
 import collections
@@ -36,6 +37,8 @@ for p in htmls:
     d = re.search(r'name="description" content="(.*?)"', t)
     if not d or not 60 <= len(d.group(1)) <= 200:
         fails.append(f"{rel}: description missing or not snippet length")
+    if rel.parts[0] != "skills" and len(rel.parts) == 3 and not re.search(r'name="citation_author" content="[^",]+,[^",]*"', t):
+        fails.append(f"{rel}: citation tags missing, or a comma splits the author")
     for blob in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S):
         try:
             json.loads(blob)
